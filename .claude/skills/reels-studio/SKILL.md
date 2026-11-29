@@ -27,7 +27,7 @@ The two styles were extracted from the user's reference video; their exact specs
 - Graphics big and where the audience sees them: checklists above the heads (scale ≈1.75, y ≈0.17).
 - Mixed mode: `split.only_during_cards: true` → full screen, splitting only while a card is on.
 - Offer/poster images the user gives: full-screen `inserts` timed on the sentence that announces the offer.
-- Motion SFX must be audible: whoosh on every picture change (card in/out, poster), click on each ✓, sfx_volume ≈0.6.
+- Motion SFX: light (sfx_volume ≈0.3, manual events ≤0.25) — whoosh on picture changes, click on each ✓; never louder than the voice.
 - If captions are requested: always at the bottom, thick Tajawal, never mid-screen.
 
 ## The team (agents in `.claude/agents/`)

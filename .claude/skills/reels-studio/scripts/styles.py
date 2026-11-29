@@ -35,7 +35,7 @@ STYLES = {
         "cut": {"beat": 0, "speed": 1.0, "zoom": [[1.0, 1.0]], "transitions": ["cut"]},
         "captions": {"enabled": False},
         "grade": {"preset": "none", "grain": 0, "vignette": False, "sharpen": False},
-        "sound": {"sfx_volume": 0.6}, "progress_bar": None, "fx": {}, "stickers_every": 0,
+        "sound": {"sfx_volume": 0.3}, "progress_bar": None, "fx": {}, "stickers_every": 0,
         "graphics": ["checklists", "split", "motion", "lotties", "inserts"],
     },
 }
