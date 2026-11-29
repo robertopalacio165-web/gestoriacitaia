@@ -55,3 +55,11 @@ reels-cutter → cutter.json (punches, shakes) · reels-motion-designer → moti
 spotlights) · reels-sound-designer → sound.json (audio + extra sfx_events) · reels-typographer → type.json (wording).
 The lead merges them into plan.json, sets fx.blank_plates + fx.car_shots (+ blank_boxes for missed plates), renders,
 checks frames of the final file (plates, overlaps, faces) and QA, then delivers.
+
+## Pro toolkit 2 (added Nov 29)
+`target_lock` (camera corner brackets snapping onto a person/car + label), `stamp` (rubber stamp slam, e.g. "كلشي كامل ✓"),
+`chapter` (full-width numbered section bar), `emoji_burst`, `compare_bars` (only with real numbers that were said),
+`price_slash` for price drops that are said (e.g. 25,000€ → 23,000€). Plates: `fx.protect_people` (default on) restores
+every person pixel after plate removal (u2net), so blur can never land on a human; `fx.car_shots` limits the
+red-letters detector to car shots; manual `blank_boxes` are applied after the protection.
+Delivery quality: final encode crf 18, maxrate 10M, 1080x1920 (source upscaled with Lanczos + sharpen).

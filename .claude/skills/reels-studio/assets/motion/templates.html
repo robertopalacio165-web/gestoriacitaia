@@ -387,6 +387,82 @@ const T = {
         .to(e, { duration: D - .7, y: "+=" + (900 + Math.random() * 500), rotation: "+=" + 360, opacity: 0, ease: "power1.in" }, .7); });
     return tl;
   },
+  // ===== Pro creator toolkit 2 =====
+  // camera-style "target lock": 4 corner brackets snap onto a region + label chip + REC dot (Ali Abdaal / tech reviewers)
+  target_lock(p, D) {
+    const x = (p.x ?? .5) * 1080, y = (p.y ?? .45) * 1920, w = p.w || 420, h = p.h || 520, c = p.color || "#FFD400";
+    const box = el("div", "abs", null, { left: (x - w / 2) + "px", top: (y - h / 2) + "px", width: w + "px", height: h + "px" });
+    const corners = [[0, 0, "top", "left"], [1, 0, "top", "right"], [0, 1, "bottom", "left"], [1, 1, "bottom", "right"]].map(([i, j, v, hz]) => {
+      const k = document.createElement("div"); Object.assign(k.style, { position: "absolute", width: "80px", height: "80px", [v]: "0", [hz]: "0",
+        ["border" + v[0].toUpperCase() + v.slice(1)]: `10px solid ${c}`, ["border" + hz[0].toUpperCase() + hz.slice(1)]: `10px solid ${c}`,
+        borderRadius: "8px", filter: "drop-shadow(0 4px 8px rgba(0,0,0,.5))" }); box.appendChild(k); return [k, i, j]; });
+    const lab = document.createElement("div"); lab.className = /[؀-ۿ]/.test(p.label || "") ? "ar" : "";
+    lab.textContent = p.label || ""; Object.assign(lab.style, { position: "absolute", left: "50%", top: (h + 20) + "px", transform: "translateX(-50%)",
+      whiteSpace: "nowrap", background: c, color: "#111", fontFamily: lab.className ? "Taj" : "Mont", fontSize: "60px", padding: "6px 30px 12px", borderRadius: "14px" });
+    box.appendChild(lab);
+    const tl = gsap.timeline({ paused: true });
+    corners.forEach(([k, i, j]) => tl.from(k, { duration: .35, x: (i ? 1 : -1) * 160, y: (j ? 1 : -1) * 160, opacity: 0, ease: "power4.out" }, 0));
+    tl.to(box, { duration: .12, scale: .94, yoyo: true, repeat: 1 }, .35)
+      .from(lab, { duration: .35, scale: 0, ease: "back.out(3)" }, .4)
+      .to(corners.map(c => c[0]), { duration: .5, opacity: .55, yoyo: true, repeat: -1, ease: "sine.inOut" }, .9)
+      .to(box, { duration: .25, scale: 1.2, opacity: 0, ease: "power2.in" }, D - .25);
+    return tl;
+  },
+  // big rotated rubber stamp that slams (e.g. "مضمون ✓", "VERIFIED")
+  stamp(p, D) {
+    const x = (p.x ?? .5) * 1080, y = (p.y ?? .2) * 1920, c = p.color || "#16C25A", ar = /[؀-ۿ]/.test(p.text || "");
+    const st = el("div", ar ? "abs ar" : "abs", null, { left: x + "px", top: y + "px", transform: "translate(-50%,-50%)", whiteSpace: "nowrap",
+      fontFamily: ar ? "Taj" : "Mont", fontSize: (p.size || 120) + "px", color: c, border: `14px solid ${c}`, borderRadius: "28px",
+      padding: "4px 46px 18px", background: "rgba(255,255,255,.88)", boxShadow: "0 20px 40px rgba(0,0,0,.35)" });
+    st.textContent = p.text || "مضمون";
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo(st, { scale: 3.2, rotation: -28, opacity: 0 }, { duration: .25, scale: 1, rotation: p.rot ?? -10, opacity: 1, ease: "power4.in" })
+      .to(st, { duration: .1, scale: 1.06, yoyo: true, repeat: 1 })
+      .to(st, { duration: .25, scale: .6, opacity: 0, ease: "back.in(2)" }, D - .25);
+    return tl;
+  },
+  // swipe-in "chapter/section" card with a big number (Iman Gadzhi / Hormozi list style)
+  chapter(p, D) {
+    const y = (p.y ?? .07) * 1920;
+    const bar = el("div", "abs", null, { left: "0", right: "0", top: y + "px", height: "190px", background: p.color || "#111", display: "flex",
+      alignItems: "center", justifyContent: "center", gap: "34px", overflow: "hidden", boxShadow: "0 16px 40px rgba(0,0,0,.4)", direction: "rtl" });
+    const n = document.createElement("div"); n.textContent = p.num || "01"; Object.assign(n.style, { fontFamily: "Mont", fontSize: "150px", color: p.accent || "#FFD400", lineHeight: "1" });
+    const t = document.createElement("div"); t.className = "ar"; t.textContent = p.text || ""; Object.assign(t.style, { fontSize: "92px", color: "#fff", whiteSpace: "nowrap" });
+    bar.appendChild(n); bar.appendChild(t);
+    const tl = gsap.timeline({ paused: true });
+    tl.from(bar, { duration: .4, xPercent: 105, ease: "power4.out" })
+      .from(n, { duration: .35, scale: 0, rotation: -90, ease: "back.out(2.5)" }, .25)
+      .from(t, { duration: .35, x: -80, opacity: 0, ease: "power3.out" }, .35)
+      .to(bar, { duration: .35, xPercent: -105, ease: "power4.in" }, D - .35);
+    return tl;
+  },
+  // emoji burst around a point (reaction pop)
+  emoji_burst(p, D) {
+    const x = (p.x ?? .5) * 1080, y = (p.y ?? .35) * 1920, items = p.items || ["🔥", "💯", "😍", "👏"], nodes = [];
+    for (let i = 0; i < (p.count || 14); i++) { const e = el("div", "abs", null, { left: x + "px", top: y + "px", fontSize: (70 + Math.random() * 60) + "px" });
+      e.textContent = items[i % items.length]; nodes.push(e); }
+    const tl = gsap.timeline({ paused: true });
+    nodes.forEach((e, i) => { const a = (i / nodes.length) * Math.PI * 2, r = 220 + Math.random() * 200;
+      tl.fromTo(e, { scale: 0, x: 0, y: 0 }, { duration: .5, scale: 1, x: Math.cos(a) * r, y: Math.sin(a) * r, ease: "back.out(2)" }, i * .02)
+        .to(e, { duration: D - .7, y: "-=" + (150 + Math.random() * 150), opacity: 0, ease: "power1.in" }, .6); });
+    return tl;
+  },
+  // horizontal comparison bars (Us vs Others) that grow
+  compare_bars(p, D) {
+    const y = (p.y ?? .06) * 1920, rows = p.rows || [];
+    const box = el("div", "abs glass", null, { left: "60px", right: "60px", top: y + "px", padding: "30px 40px 36px" });
+    if (p.title) { const t = document.createElement("div"); t.className = "ar"; t.textContent = p.title; Object.assign(t.style, { fontSize: "62px", color: "#fff", textAlign: "center", marginBottom: "14px" }); box.appendChild(t); }
+    const bars = rows.map(r => { const row = document.createElement("div"); Object.assign(row.style, { display: "flex", alignItems: "center", gap: "20px", margin: "14px 0", direction: "rtl" });
+      const lab = document.createElement("div"); lab.className = "ar"; lab.textContent = r.label; Object.assign(lab.style, { width: "250px", fontSize: "48px", color: "#fff", textAlign: "right" });
+      const track = document.createElement("div"); Object.assign(track.style, { flex: "1", height: "62px", background: "rgba(255,255,255,.12)", borderRadius: "14px", overflow: "hidden" });
+      const fill = document.createElement("div"); Object.assign(fill.style, { width: (r.pct * 100) + "%", height: "100%", background: r.color || "#16C25A", borderRadius: "14px", transformOrigin: "right" });
+      track.appendChild(fill); row.appendChild(lab); row.appendChild(track); box.appendChild(row); return fill; });
+    const tl = gsap.timeline({ paused: true });
+    tl.from(box, { duration: .4, y: -60, opacity: 0, ease: "back.out(2)" });
+    bars.forEach((f, i) => tl.from(f, { duration: .7, scaleX: 0, ease: "power3.out" }, .35 + i * .25));
+    tl.to(box, { duration: .3, opacity: 0, y: -40 }, D - .3);
+    return tl;
+  },
   // full-frame light streak transition (place it so its peak covers a picture change)
   light_wipe(p, D) {
     const g = el("div", "abs", null, { inset: "-20% -60%", background: `linear-gradient(105deg, transparent 35%, ${p.color || "rgba(255,214,120,.0)"} 40%, rgba(255,230,170,.85) 50%, rgba(255,255,255,.95) 52%, rgba(255,214,120,.6) 56%, transparent 64%)` });

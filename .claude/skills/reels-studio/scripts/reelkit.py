@@ -694,7 +694,18 @@ def render_frames(plan, tl, info, faces, pipe):
                     import plates
                     gstate["_plates"] = plates.PlateBlanker()
                 gstate["_plates"].car_shot = any(a0 <= t_out <= a1 for a0, a1 in fxcfg.get("car_shots", []))
+                _orig = out.copy()
                 out = gstate["_plates"](out)
+            if fxcfg.get("blank_plates") and fxcfg.get("protect_people", True):
+                diff = np.abs(out.astype(np.int16) - _orig.astype(np.int16)).sum(2) > 6
+                if diff.any():                      # never blur people: restore every person pixel
+                    import gfx
+                    if gstate.get("seg") is None:
+                        gstate["seg"] = gfx.Segmenter()
+                    pm = gstate["seg"].mask(_orig)
+                    pm = cv2.dilate((pm > 0.5).astype(np.uint8), np.ones((7, 7), np.uint8)).astype(np.float32)
+                    pm = cv2.GaussianBlur(pm, (0, 0), 3)[:, :, None]
+                    out = (out * (1 - pm) + _orig * pm).astype(np.uint8)
             for bx in fxcfg.get("blank_boxes", []):      # manual boxes (source time) for plates the detector misses
                 if bx["start"] <= t_src <= bx["end"]:
                     import cv2 as _cv
