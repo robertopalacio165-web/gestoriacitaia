@@ -153,9 +153,37 @@ def _detect_edge(bgr, s=0.5):
     return out
 
 
+def _detect_letters(bgr, s=0.5):
+    """White plate with red dealer lettering (e.g. on white cars, where the plate has no contrast with the body)."""
+    H, W = bgr.shape[:2]
+    sm = cv2.resize(bgr, (int(W * s), int(H * s)), interpolation=cv2.INTER_AREA)
+    hsv = cv2.cvtColor(sm, cv2.COLOR_BGR2HSV); h, sa, v = cv2.split(hsv)
+    red = (((h <= 12) | (h >= 168)) & (sa > 110) & (v > 90)).astype(np.uint8)
+    red[: int(sm.shape[0] * 0.5)] = 0
+    R = cv2.morphologyEx(red, cv2.MORPH_CLOSE, np.ones((5, 9), np.uint8))
+    n, lab, st, _ = cv2.connectedComponentsWithStats(R)
+    wht = (sa < 95) & (v > 140)
+    out = []
+    for i in range(1, n):
+        x, y, w, hh, a = st[i]
+        if a < 250 or a > 0.006 * sm.size / 3 or w < 1.0 * hh:
+            continue
+        fill = red[y:y + hh, x:x + w].mean()
+        if not (0.15 <= fill <= 0.75):            # letters, not a solid red lamp/body
+            continue
+        x0, y0, x1, y1 = max(0, x - w // 2), max(0, y - hh // 2), min(sm.shape[1], x + w + w // 2), min(sm.shape[0], y + hh + hh // 2)
+        if wht[y0:y1, x0:x1].mean() < 0.1:
+            continue
+        x0, x1 = max(0, x - int(w * 2.6)), min(sm.shape[1], x + w + int(w * 2.2))
+        y0, y1 = max(0, y - int(hh * 0.9)), min(sm.shape[0], y + hh + int(hh * 0.9))
+        out.append((np.array([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]) / s).astype(np.int32))
+    return out
+
+
 class PlateBlanker:
     """Hides dealer plates with a soft frosted blur (not a solid box)."""
     def __init__(self, hold=6, blur=1.0):
+        self.car_shot = False      # set per frame by the renderer from fx.car_shots (enables the letters detector)
         self.tracks = []
         self.hold, self.blur = hold, blur
 
@@ -195,7 +223,7 @@ class PlateBlanker:
             p = _extend(bgr, p)
             if _signature_ok(bgr, p) and not any(_iou_center(p, q) for q in det):
                 det.append(p)
-        for p in _detect_edge(bgr):
+        for p in _detect_edge(bgr) + (_detect_letters(bgr) if self.car_shot else []):
             if not any(_iou_center(p, q) for q in det):
                 det.append(p)
         new = [[p, 0] for p in det]

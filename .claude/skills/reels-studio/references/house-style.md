@@ -41,3 +41,17 @@ Phone numbers (`whatsapp_contacts`) in the MIDDLE of the video (a calm non-car s
 Advertising plates of other dealers (e.g. orange/white "KUBIKA") must never show: set `"fx": {"blank_plates": true}`
 (auto-detect + inpaint from the car body — never white boxes, never on people; `scripts/plates.py`). Check every car shot on the final file; add `fx.blank_boxes`
 [{start,end (source s), box:[x0,y0,x1,y1] (0..1)}] for any plate the detector misses.
+
+## Retention toolkit (MrBeast-style, added Nov 29)
+GSAP templates: `mb_text` (giant white text, black stroke, red 3D drop, slams in + wiggles — hooks/punchlines),
+`price_slash` (old price struck, new price slams in + SAVE tag), `red_arrow` (fat red arrow flying in, pointing),
+`money_rain` (bills/coins falling), `confetti` (burst). Engine: `shakes` [{t,amount,dur}] camera shake on impacts,
+`spotlights` [{start,end,x,y,r}] darken all but a circle (focus on a person), `zoom_punches` on key words.
+All get automatic SFX. Use 1 element every 2–4 s on people shots only; hook (first 1.5 s) = mb_text + punch + shake.
+
+## Team workflow (how a reel is produced)
+Write `WORK/brief.md` (shot map with car shots, transcript with times, rules). Then run the 4 agents in parallel:
+reels-cutter → cutter.json (punches, shakes) · reels-motion-designer → motion.json (motion, lotties, checklists,
+spotlights) · reels-sound-designer → sound.json (audio + extra sfx_events) · reels-typographer → type.json (wording).
+The lead merges them into plan.json, sets fx.blank_plates + fx.car_shots (+ blank_boxes for missed plates), renders,
+checks frames of the final file (plates, overlaps, faces) and QA, then delivers.

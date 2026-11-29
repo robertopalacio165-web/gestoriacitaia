@@ -35,7 +35,7 @@ const T = {
     const lab = document.createElement("div"); lab.className = "ar"; lab.textContent = p.label || "";
     Object.assign(lab.style, { color: "#fff", fontSize: "72px", lineHeight: "1.1" }); box.appendChild(lab);
     const num = document.createElement("div"); num.className = "gold";
-    Object.assign(num.style, { fontFamily: "Mont", fontSize: (p.size || 190) + "px", lineHeight: "1", letterSpacing: "-4px", position: "relative" });
+    Object.assign(num.style, { fontFamily: "Mont, Taj", fontSize: (p.size || 190) + "px", lineHeight: "1", letterSpacing: "-4px", position: "relative" });
     box.appendChild(num);
     const sweep = document.createElement("div");
     Object.assign(sweep.style, { position: "absolute", top: 0, bottom: 0, width: "160px", left: "-200px",
@@ -304,12 +304,87 @@ const T = {
     const cols = p.colors || ["#FFD400", "#E8603C", "#25D366", "#3BC8FF"];
     const ws = (p.words || []).map((w, i) => { const row = document.createElement("div"); Object.assign(row.style, { position: "relative", padding: "0 34px 10px" });
       const bg = document.createElement("div"); Object.assign(bg.style, { position: "absolute", inset: "12px 0 0 0", background: cols[i % cols.length], borderRadius: "12px", transform: "skewX(-8deg)", transformOrigin: "right" });
-      const t = document.createElement("div"); t.className = "ar"; t.textContent = w; Object.assign(t.style, { position: "relative", fontSize: (p.size || 110) + "px", color: "#111", lineHeight: "1.15" });
+      const t = document.createElement("div"); t.className = "ar"; t.textContent = w; Object.assign(t.style, { position: "relative", fontSize: (p.size || 110) + "px", color: "#111", lineHeight: "1.15", whiteSpace: "nowrap" });
       row.appendChild(bg); row.appendChild(t); box.appendChild(row); return { bg, t }; });
     const tl = gsap.timeline({ paused: true });
     ws.forEach(({ bg, t }, i) => { const t0 = (p.times || [])[i] ?? (i * .35);
       tl.from(bg, { duration: .35, scaleX: 0, ease: "power3.out" }, t0).from(t, { duration: .3, y: 40, opacity: 0, ease: "back.out(2)" }, t0 + .12); });
     tl.to(box, { duration: .3, opacity: 0, y: -30 }, D - .3);
+    return tl;
+  },
+  // ===== MrBeast / retention-editing toolkit =====
+  // giant stroked 3D text that slams in, wiggles, squashes out
+  mb_text(p, D) {
+    const y = (p.y ?? .16) * 1920, ar = /[؀-ۿ]/.test(p.text || "");
+    const t = el("div", ar ? "abs ar" : "abs", null, { left: "0", right: "0", textAlign: "center", top: y + "px", whiteSpace: "nowrap",
+      fontFamily: ar ? "Taj" : "Mont", fontSize: Math.min(p.size || 170, (ar ? 1900 : 1450) / Math.max(1, (p.text || "").length)) + "px", lineHeight: "1", color: p.color || "#FFFFFF",
+      WebkitTextStroke: (p.stroke ?? 14) + "px #000", paintOrder: "stroke fill",
+      textShadow: `0 10px 0 ${p.shadow || "#E8251F"}, 0 18px 0 #000, 0 26px 30px rgba(0,0,0,.55)`, rotate: (p.rot ?? -4) + "deg" });
+    t.textContent = p.text || "";
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo(t, { scale: 2.6, opacity: 0 }, { duration: .22, scale: .92, opacity: 1, ease: "power4.in" })
+      .to(t, { duration: .18, scale: 1.04, ease: "back.out(4)" })
+      .to(t, { duration: .5, rotation: 3, yoyo: true, repeat: -1, ease: "sine.inOut" }, .45)
+      .to(t, { duration: .2, scaleY: .1, scaleX: 1.3, opacity: 0, ease: "power3.in" }, D - .2);
+    return tl;
+  },
+  // old price struck through in red, new price slams in green with a SAVE tag
+  price_slash(p, D) {
+    const y = (p.y ?? .1) * 1920;
+    const box = el("div", "abs glass", null, { left: "50%", top: y + "px", transform: "translate(-50%,0)", padding: "26px 60px 34px", textAlign: "center" });
+    const lab = document.createElement("div"); lab.className = "ar"; lab.textContent = p.label || "";
+    Object.assign(lab.style, { color: "#fff", fontSize: "60px", lineHeight: "1.1" });
+    const old = document.createElement("div"); Object.assign(old.style, { position: "relative", display: "inline-block", fontFamily: "Mont", fontSize: "110px", color: "#d9d9d9" });
+    old.textContent = p.old || "";
+    const bar = document.createElement("div"); Object.assign(bar.style, { position: "absolute", left: "-10px", right: "-10px", top: "50%", height: "16px", background: "#E8251F", borderRadius: "8px", transformOrigin: "left", rotate: "-8deg" });
+    old.appendChild(bar);
+    const nw = document.createElement("div"); nw.className = "gold"; nw.textContent = p.new || "";
+    Object.assign(nw.style, { fontFamily: "Mont", fontSize: "170px", lineHeight: "1" });
+    const tag = document.createElement("div"); tag.className = /[؀-ۿ]/.test(p.tag || "") ? "ar" : "";
+    tag.textContent = p.tag || "SAVE"; Object.assign(tag.style, { position: "absolute", right: "-40px", top: "-30px", background: "#16C25A", color: "#fff",
+      fontFamily: tag.className ? "Taj" : "Mont", fontSize: "54px", padding: "6px 26px 12px", borderRadius: "16px", rotate: "10deg", boxShadow: "0 10px 20px rgba(0,0,0,.4)" });
+    box.appendChild(lab); box.appendChild(old); box.appendChild(nw); box.appendChild(tag);
+    const tl = gsap.timeline({ paused: true });
+    tl.from(box, { duration: .4, y: -80, opacity: 0, ease: "back.out(2)" })
+      .from(bar, { duration: .3, scaleX: 0, ease: "power3.out" }, .5)
+      .to(old, { duration: .3, opacity: .55 }, .7)
+      .from(nw, { duration: .35, scale: 2.4, opacity: 0, ease: "power4.in" }, .85)
+      .to(nw, { duration: .15, scale: 1.08, yoyo: true, repeat: 1 }, 1.2)
+      .from(tag, { duration: .35, scale: 0, rotation: -60, ease: "back.out(3)" }, 1.25)
+      .to(box, { duration: .3, y: -60, opacity: 0, ease: "power2.in" }, D - .3);
+    return tl;
+  },
+  // fat red arrow flying in and pointing at (x,y), wobbling
+  red_arrow(p, D) {
+    const x = (p.x ?? .5) * 1080, y = (p.y ?? .5) * 1920, ang = p.angle ?? 135, L = p.len || 420;
+    const w = el("div", "abs", null, { left: x + "px", top: y + "px", width: "0", height: "0" });
+    w.innerHTML = `<svg width="${L}" height="160" viewBox="0 0 ${L} 160" style="position:absolute;left:0;top:-80px;transform-origin:0 80px;transform:rotate(${ang}deg) translateX(18px);filter:drop-shadow(0 8px 8px rgba(0,0,0,.45))">
+      <path d="M0 80 L70 10 L70 52 L${L} 52 L${L} 108 L70 108 L70 150 Z" fill="#E8251F" stroke="#fff" stroke-width="10" stroke-linejoin="round"/></svg>`;
+    const svg = w.firstChild; const rad = ang * Math.PI / 180;
+    const tl = gsap.timeline({ paused: true });
+    tl.from(svg, { duration: .3, x: Math.cos(rad) * 400, y: Math.sin(rad) * 400, opacity: 0, ease: "power4.out" })
+      .to(svg, { duration: .25, x: Math.cos(rad) * 30, y: Math.sin(rad) * 30, yoyo: true, repeat: -1, ease: "sine.inOut" }, .3)
+      .to(svg, { duration: .2, opacity: 0 }, D - .2);
+    return tl;
+  },
+  // money rain: emoji bills/coins falling with spin
+  money_rain(p, D) {
+    const items = p.items || ["💶", "💸", "💰", "🤑"]; const n = p.count || 26; const nodes = [];
+    for (let i = 0; i < n; i++) { const e = el("div", "abs", null, { left: (Math.random() * 1000) + "px", top: "-180px", fontSize: (80 + Math.random() * 90) + "px" });
+      e.textContent = items[i % items.length]; nodes.push(e); }
+    const tl = gsap.timeline({ paused: true });
+    nodes.forEach((e, i) => tl.to(e, { duration: 1.4 + Math.random() * .9, y: 2200, rotation: (Math.random() - .5) * 720, ease: "power1.in" }, Math.random() * Math.max(.2, D - 1.6)));
+    return tl;
+  },
+  // confetti burst from a point
+  confetti(p, D) {
+    const x = (p.x ?? .5) * 1080, y = (p.y ?? .35) * 1920, cols = ["#FFD400", "#E8251F", "#16C25A", "#2F7BFF", "#FF5CF4", "#FFFFFF"], nodes = [];
+    for (let i = 0; i < (p.count || 90); i++) { const e = el("div", "abs", null, { left: x + "px", top: y + "px", width: (10 + Math.random() * 14) + "px", height: (18 + Math.random() * 20) + "px",
+      background: cols[i % cols.length], borderRadius: "3px" }); nodes.push(e); }
+    const tl = gsap.timeline({ paused: true });
+    nodes.forEach(e => { const a = Math.random() * Math.PI * 2, v = 300 + Math.random() * 700;
+      tl.to(e, { duration: .7, x: Math.cos(a) * v, y: Math.sin(a) * v - 200, rotation: Math.random() * 720, ease: "power3.out" }, 0)
+        .to(e, { duration: D - .7, y: "+=" + (900 + Math.random() * 500), rotation: "+=" + 360, opacity: 0, ease: "power1.in" }, .7); });
     return tl;
   },
   // full-frame light streak transition (place it so its peak covers a picture change)

@@ -651,6 +651,12 @@ def render_frames(plan, tl, info, faces, pipe):
                 elif tout == "whip_up": dy = -H * 0.35 * ease_in_out(q); blur_k = 90 * q; blur_h = False
                 elif tout == "whip_down": dy = H * 0.35 * ease_in_out(q); blur_k = 90 * q; blur_h = False
                 elif tout == "zoom_blur": zb = 0.25 * q; z *= 1 + 0.12 * q
+            for sk in plan.get("shakes", []):              # output-time camera shake (impacts)
+                d = t_out - sk["t"]
+                if 0 <= d < sk.get("dur", 0.35):
+                    k = sk.get("amount", 1.0) * (1 - d / sk.get("dur", 0.35))
+                    dx += math.sin(t_out * 90) * 22 * k
+                    dy += math.cos(t_out * 77) * 18 * k
             if seg.get("shake"):
                 a_ = seg["shake"]
                 dx += math.sin(t_out * 23) * 6 * a_ + math.sin(t_out * 41) * 3 * a_
@@ -687,6 +693,7 @@ def render_frames(plan, tl, info, faces, pipe):
                 if "_plates" not in gstate:
                     import plates
                     gstate["_plates"] = plates.PlateBlanker()
+                gstate["_plates"].car_shot = any(a0 <= t_out <= a1 for a0, a1 in fxcfg.get("car_shots", []))
                 out = gstate["_plates"](out)
             for bx in fxcfg.get("blank_boxes", []):      # manual boxes (source time) for plates the detector misses
                 if bx["start"] <= t_src <= bx["end"]:
@@ -766,6 +773,16 @@ def apply_reference_gfx(out, plan, t, t_src, st):
         out = canvas
     for cl in plan.get("checklists", []):
         gfx.draw_checklist(out, cl, t)
+    for sp in plan.get("spotlights", []):            # darken everything except a circle (focus)
+        d, rem = t - sp["start"], sp["end"] - t
+        if d >= 0 and rem >= 0:
+            a_ = min(1, d / 0.25, rem / 0.25) * sp.get("dark", 0.65)
+            key = ("_spot", W, H, sp["x"], sp["y"], sp.get("r", 0.22))
+            if key not in st:
+                yy, xx = np.ogrid[:H, :W]
+                rr = np.sqrt((xx - sp["x"] * W) ** 2 + (yy - sp["y"] * H) ** 2) / (sp.get("r", 0.22) * W)
+                st[key] = np.clip((rr - 1) / 0.25, 0, 1).astype(np.float32)[:, :, None]
+            out = (out.astype(np.float32) * (1 - st[key] * a_)).astype(np.uint8)
     for ins in plan.get("inserts", []):
         out = gfx.draw_image_insert(out, ins, t)
     if plan.get("motion") or plan.get("lotties"):
@@ -1388,7 +1405,10 @@ def cmd_render(a):
     if not plan.get("_lib_sfx_done"):
         sv = plan.setdefault("audio", {}).get("sfx_volume", 0.3)
         evs = plan["audio"].setdefault("sfx_events", [])
-        snd = {"price_counter": [("whoosh", -0.15, .8), ("impact", 1.6, .7)], "lower_third": [("whoosh", -0.1, .6)],
+        snd = {"mb_text": [("whoosh", -0.2, .7), ("impact", 0.2, 1.0)], "price_slash": [("whoosh", -0.1, .6), ("tick", .5, .8), ("impact", .95, 1.0), ("pop", 1.25, .8)],
+               "red_arrow": [("whoosh", -0.1, .8), ("pop", .25, .6)], "money_rain": [("riser", -0.3, .4), ("pop", .3, .5), ("pop", .9, .5)],
+               "confetti": [("flash", 0, .6), ("pop", .05, .8)],
+               "price_counter": [("whoosh", -0.15, .8), ("impact", 1.6, .7)], "lower_third": [("whoosh", -0.1, .6)],
                "flags": [("whoosh", -0.15, .7)], "cta": [("whoosh", -0.1, .7), ("click", .95, .9)],
                "kinetic": [("whoosh", -0.15, .8), ("impact", .35, .7)], "light_wipe": [("whoosh", 0.0, .8)]}
         for m in plan.get("motion", []):
@@ -1398,6 +1418,10 @@ def cmd_render(a):
                 evs.append({"type": "pop", "t": round(m["start"] + tt, 3), "volume": sv * .6})
         for l in plan.get("lotties", []):
             evs.append({"type": "pop", "t": l["start"], "volume": sv * .6})
+        for sk in plan.get("shakes", []):
+            evs.append({"type": "impact", "t": sk["t"], "volume": sv * .9})
+        for sp in plan.get("spotlights", []):
+            evs.append({"type": "riser", "t": max(0, sp["start"] - 0.6), "volume": sv * .35})
         plan["_lib_sfx_done"] = True
     audio = master_audio(build_audio(plan, tl, info, total, tmp), plan.get("audio", {}).get("loudness", -14), tmp)
     out = Path(a.out or (work / ("preview.mp4" if a.preview else "final.mp4"))).resolve()
