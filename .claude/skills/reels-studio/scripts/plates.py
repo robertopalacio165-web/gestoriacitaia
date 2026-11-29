@@ -17,7 +17,7 @@ def _detect_orange(bgr, s=0.5):
         a=cv2.contourArea(c)
         if a<35: continue
         (cx,cy),(rw,rh),ang=cv2.minAreaRect(c)
-        if cy<0.45*sm.shape[0]: continue
+        if cy<0.52*sm.shape[0]: continue
         L,S=max(rw,rh),min(rw,rh)
         if S<3 or a/(rw*rh+1e-6)<0.55 or not(0.8<=L/S<=4.5): continue
         th=np.deg2rad(ang if rw>=rh else ang+90); u=np.array([np.cos(th),np.sin(th)]); n=np.array([-u[1],u[0]])
@@ -54,7 +54,7 @@ def _detect_rect(bgr,s=0.5,ws=60,wv=160):
         L,S=max(rw,rh),min(rw,rh)
         edge = cx - L/2 < 3 or cx + L/2 > sm.shape[1] - 3
         if S<5 or not((1.3 if edge else 2.3)<=L/S<=7.5) or a/(rw*rh)<0.72: continue
-        if cy<0.45*sm.shape[0]: continue
+        if cy<0.52*sm.shape[0]: continue
         mk=np.zeros(sm.shape[:2],np.uint8); cv2.drawContours(mk,[c],-1,1,-1); sel=mk>0
         rf,wf=red[sel].mean(),wht[sel].mean()
         if rf<0.08 or rf>0.97 or (wf<0.12 and not (rf>0.5 and wf>0.03 and L/S>=2.8)): continue
@@ -133,7 +133,7 @@ def _detect_edge(bgr, s=0.5):
     sm = cv2.resize(bgr, (int(W * s), int(H * s)), interpolation=cv2.INTER_AREA)
     hsv = cv2.cvtColor(sm, cv2.COLOR_BGR2HSV); h, sa, v = cv2.split(hsv)
     O = ((h >= 3) & (h <= 15) & (sa > 170) & (v > 100)).astype(np.uint8)
-    O[: int(sm.shape[0] * 0.45)] = 0
+    O[: int(sm.shape[0] * 0.52)] = 0
     O = cv2.morphologyEx(O, cv2.MORPH_CLOSE, np.ones((11, 11), np.uint8))
     n, lab, st, _ = cv2.connectedComponentsWithStats(O)
     wht = (sa < 80) & (v > 150)
@@ -159,7 +159,7 @@ def _detect_letters(bgr, s=0.5):
     sm = cv2.resize(bgr, (int(W * s), int(H * s)), interpolation=cv2.INTER_AREA)
     hsv = cv2.cvtColor(sm, cv2.COLOR_BGR2HSV); h, sa, v = cv2.split(hsv)
     red = (((h <= 12) | (h >= 168)) & (sa > 110) & (v > 90)).astype(np.uint8)
-    red[: int(sm.shape[0] * 0.5)] = 0
+    red[: int(sm.shape[0] * 0.52)] = 0
     R = cv2.morphologyEx(red, cv2.MORPH_CLOSE, np.ones((5, 9), np.uint8))
     n, lab, st, _ = cv2.connectedComponentsWithStats(R)
     wht = (sa < 95) & (v > 140)
