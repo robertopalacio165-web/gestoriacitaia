@@ -331,15 +331,15 @@ const T = {
   // old price struck through in red, new price slams in green with a SAVE tag
   price_slash(p, D) {
     const y = (p.y ?? .1) * 1920;
-    const box = el("div", "abs glass", null, { left: "50%", top: y + "px", transform: "translate(-50%,0)", padding: "26px 60px 34px", textAlign: "center" });
+    const box = el("div", "abs glass", null, { left: "50%", top: y + "px", transform: "translate(-50%,0)", padding: "26px 70px 34px", textAlign: "center", minWidth: "620px" });
     const lab = document.createElement("div"); lab.className = "ar"; lab.textContent = p.label || "";
-    Object.assign(lab.style, { color: "#fff", fontSize: "60px", lineHeight: "1.1" });
-    const old = document.createElement("div"); Object.assign(old.style, { position: "relative", display: "inline-block", fontFamily: "Mont", fontSize: "110px", color: "#d9d9d9" });
+    Object.assign(lab.style, { color: "#fff", fontSize: "60px", lineHeight: "1.1", whiteSpace: "nowrap" });
+    const old = document.createElement("div"); Object.assign(old.style, { position: "relative", display: "inline-block", fontFamily: "Mont, Taj", fontSize: "100px", color: "#d9d9d9", whiteSpace: "nowrap" });
     old.textContent = p.old || "";
     const bar = document.createElement("div"); Object.assign(bar.style, { position: "absolute", left: "-10px", right: "-10px", top: "50%", height: "16px", background: "#E8251F", borderRadius: "8px", transformOrigin: "left", rotate: "-8deg" });
     old.appendChild(bar);
     const nw = document.createElement("div"); nw.className = "gold"; nw.textContent = p.new || "";
-    Object.assign(nw.style, { fontFamily: "Mont", fontSize: "170px", lineHeight: "1" });
+    Object.assign(nw.style, { fontFamily: "Mont, Taj", fontSize: Math.min(170, 1500 / Math.max(1, (p.new || "").length)) + "px", lineHeight: "1.1", whiteSpace: "nowrap" });
     const tag = document.createElement("div"); tag.className = /[؀-ۿ]/.test(p.tag || "") ? "ar" : "";
     tag.textContent = p.tag || "SAVE"; Object.assign(tag.style, { position: "absolute", right: "-40px", top: "-30px", background: "#16C25A", color: "#fff",
       fontFamily: tag.className ? "Taj" : "Mont", fontSize: "54px", padding: "6px 26px 12px", borderRadius: "16px", rotate: "10deg", boxShadow: "0 10px 20px rgba(0,0,0,.4)" });
