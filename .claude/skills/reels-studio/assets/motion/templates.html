@@ -478,8 +478,11 @@ const T = {
     const pal = { emerald: ["#0d3b36", "#03110f"], night: ["#13234a", "#030714"], royal: ["#2a1446", "#07030f"] }[p.bg || "emerald"];
     const root = el("div", "abs", null, { inset: 0, overflow: "hidden", background: `radial-gradient(120% 75% at 50% 38%, ${pal[0]} 0%, ${pal[1]} 72%)` });
     const add = (parent, tag, css, html) => { const e = document.createElement(tag); Object.assign(e.style, css); if (html) e.innerHTML = html; parent.appendChild(e); return e; };
+    let bgi = null; const photo = !!p.bgimg;
+    if (p.bgimg) { bgi = add(root, "div", { position: "absolute", inset: "-4%", background: `url(${p.bgimg}) center/cover no-repeat` });
+      add(root, "div", { position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,.25) 45%, rgba(0,0,0,.55) 100%)" }); }
     // geometric 8-point star pattern
-    const pat = add(root, "div", { position: "absolute", inset: "-25%", opacity: .13 }, _islPattern("#E9C46A"));
+    const pat = add(root, "div", { position: "absolute", inset: "-25%", opacity: photo ? .05 : .13 }, _islPattern("#E9C46A"));
     // light rays from above
     const rays = add(root, "div", { position: "absolute", left: "50%", top: "-30%", width: "2200px", height: "2200px", marginLeft: "-1100px",
       background: "repeating-conic-gradient(from 0deg, rgba(255,220,140,.10) 0deg 6deg, transparent 6deg 18deg)", borderRadius: "50%",
@@ -487,10 +490,10 @@ const T = {
     // stars
     const stars = []; for (let i = 0; i < 90; i++) { const z = 2 + R() * 4;
       stars.push(add(root, "div", { position: "absolute", left: R() * 1080 + "px", top: R() * 1150 + "px", width: z + "px", height: z + "px",
-        borderRadius: "50%", background: "#FFF5D8", boxShadow: `0 0 ${z * 3}px #FFE7A3`, opacity: .3 + R() * .7 })); }
+        borderRadius: "50%", background: "#FFF5D8", boxShadow: `0 0 ${z * 3}px #FFE7A3`, opacity: .3 + R() * .7, display: photo ? "none" : "block" })); }
     // crescent moon
     const moon = add(root, "div", { position: "absolute", left: "455px", top: "120px", width: "130px", height: "130px", borderRadius: "50%",
-      boxShadow: "34px 18px 0 0 #F7D98B", filter: "drop-shadow(0 0 28px rgba(255,214,120,.75))", transform: "rotate(-18deg)" });
+      boxShadow: "34px 18px 0 0 #F7D98B", filter: "drop-shadow(0 0 28px rgba(255,214,120,.75))", transform: "rotate(-18deg)", display: photo ? "none" : "block" });
     // lanterns
     const lan = [[150, 0, 330, 1], [930, 0, 250, .8]].map(([x, y, len, sc]) => {
       const g = add(root, "div", { position: "absolute", left: x + "px", top: "-10px", width: "2px", height: len + "px", transformOrigin: "50% 0%" });
@@ -500,7 +503,7 @@ const T = {
     // mosque silhouette + warm horizon glow
     add(root, "div", { position: "absolute", left: 0, right: 0, bottom: 0, height: "700px",
       background: "radial-gradient(70% 60% at 50% 100%, rgba(255,190,90,.35), transparent 70%)" });
-    const mosque = add(root, "div", { position: "absolute", left: 0, right: 0, bottom: "-4px", height: "520px" }, _islMosque());
+    const mosque = add(root, "div", { position: "absolute", left: 0, right: 0, bottom: "-4px", height: "520px", display: p.bgimg ? "none" : "block" }, _islMosque());
     // rising gold dust
     const dust = []; for (let i = 0; i < 40; i++) { const z = 3 + R() * 5;
       dust.push(add(root, "div", { position: "absolute", left: R() * 1080 + "px", top: 900 + R() * 1000 + "px", width: z + "px", height: z + "px",
@@ -524,8 +527,9 @@ const T = {
     if (!p.ref) ref.style.display = "none";
     const tl = gsap.timeline({ paused: true });
     tl.fromTo(root, { opacity: 0 }, { duration: .35, opacity: 1, ease: "power2.out" }, 0)
-      .fromTo(root, { scale: 1.06 }, { duration: D, scale: 1, ease: "none" }, 0)
-      .fromTo(pat, { rotation: 0, scale: 1 }, { duration: D, rotation: 8, scale: 1.08, ease: "none" }, 0)
+      .fromTo(root, { scale: 1.06 }, { duration: D, scale: 1, ease: "none" }, 0);
+    if (bgi) tl.fromTo(bgi, { scale: 1.0, y: 0 }, { duration: D, scale: 1.12, y: -30, ease: "none" }, 0);
+    tl.fromTo(pat, { rotation: 0, scale: 1 }, { duration: D, rotation: 8, scale: 1.08, ease: "none" }, 0)
       .fromTo(rays, { rotation: 0 }, { duration: D, rotation: 14, ease: "none" }, 0)
       .from(mosque, { duration: .8, y: 160, ease: "power3.out" }, 0)
       .from(moon, { duration: 1, y: -60, opacity: 0, ease: "power2.out" }, .1)
@@ -545,32 +549,32 @@ const T = {
   // p: {kicker:"قال رسول الله ﷺ", text, ref, y}
   isl_card(p, D) {
     const y = (p.y ?? 0.58) * 1920;
-    const card = el("div", "abs", null, { left: "60px", right: "60px", top: y + "px", padding: "70px 50px 46px", textAlign: "center", direction: "rtl",
+    const card = el("div", "abs", null, { left: (p.side ?? 60) + "px", right: (p.side ?? 60) + "px", top: y + "px", padding: p.pad || "70px 50px 46px", textAlign: "center", direction: "rtl",
       background: "linear-gradient(160deg, rgba(10,58,52,.93), rgba(4,22,20,.95))", border: "4px solid #C9A24A", borderRadius: "28px",
       boxShadow: "inset 0 0 0 10px rgba(4,22,20,.9), inset 0 0 0 13px rgba(201,162,74,.7), 0 30px 70px rgba(0,0,0,.6)" });
     const pat = document.createElement("div"); Object.assign(pat.style, { position: "absolute", inset: "14px", opacity: .10, overflow: "hidden", borderRadius: "18px" });
     pat.innerHTML = _islPattern("#E9C46A"); card.appendChild(pat);
-    const med = document.createElement("div"); Object.assign(med.style, { position: "absolute", left: "50%", top: "-62px", width: "124px", height: "124px", marginLeft: "-62px" });
+    const ms = p.med || 124; const med = document.createElement("div"); Object.assign(med.style, { position: "absolute", left: "50%", top: -ms / 2 + "px", width: ms + "px", height: ms + "px", marginLeft: -ms / 2 + "px" });
     med.innerHTML = _islMedallion(); card.appendChild(med);
     const k = document.createElement("div"); k.className = "isl-gold"; k.textContent = p.kicker || "قال رسول الله ﷺ";
-    Object.assign(k.style, { fontFamily: "Ruqaa", fontSize: "66px", lineHeight: "1.3", position: "relative" }); card.appendChild(k);
-    const t = document.createElement("div"); Object.assign(t.style, { fontFamily: "Amiri", fontSize: (p.size || 74) + "px", lineHeight: "1.75", color: "#FFFDF4",
+    Object.assign(k.style, { fontFamily: "Ruqaa", fontSize: (p.ksize || 66) + "px", lineHeight: "1.3", position: "relative" }); card.appendChild(k);
+    const t = document.createElement("div"); Object.assign(t.style, { fontFamily: "Amiri", fontSize: (p.size || 74) + "px", lineHeight: p.lh || "1.75", color: "#FFFDF4",
       position: "relative", textShadow: "0 0 18px rgba(255,210,120,.35), 0 4px 10px rgba(0,0,0,.7)", marginTop: "10px" });
     t.textContent = p.text || ""; card.appendChild(t);
-    const r = document.createElement("div"); Object.assign(r.style, { fontFamily: "Amiri", fontSize: "44px", color: "#E9C46A", marginTop: "18px", position: "relative" });
+    const r = document.createElement("div"); Object.assign(r.style, { fontFamily: "Amiri", fontSize: (p.rsize || 44) + "px", color: "#E9C46A", marginTop: (p.rgap ?? 18) + "px", position: "relative" });
     r.textContent = p.ref || ""; card.appendChild(r);
     const sweep = document.createElement("div"); Object.assign(sweep.style, { position: "absolute", top: 0, bottom: 0, width: "180px", left: "-220px",
       background: "linear-gradient(100deg, transparent, rgba(255,230,160,.35), transparent)" }); card.style.overflow = "visible";
     const clip = document.createElement("div"); Object.assign(clip.style, { position: "absolute", inset: 0, overflow: "hidden", borderRadius: "24px" }); clip.appendChild(sweep); card.appendChild(clip);
     const tl = gsap.timeline({ paused: true });
-    tl.from(card, { duration: .55, y: 120, opacity: 0, scale: .9, ease: "back.out(1.6)" })
+    tl.from(card, { duration: .55, y: p.y < .3 ? -80 : 120, opacity: 0, scale: .9, ease: "back.out(1.6)" })
       .from(med, { duration: .6, rotation: -180, scale: 0, ease: "back.out(2)" }, .2)
       .from(k, { duration: .45, y: 20, opacity: 0, ease: "power3.out" }, .3)
       .from(t, { duration: .7, opacity: 0, y: 20, filter: "blur(10px)", ease: "power3.out" }, .45)
       .from(r, { duration: .4, opacity: 0, ease: "power2.out" }, .9)
       .to(sweep, { duration: 1.1, left: "110%", ease: "power2.inOut" }, 1.0)
       .to(med, { duration: D, rotation: 40, ease: "none" }, .8)
-      .to(card, { duration: .35, y: 80, opacity: 0, ease: "power2.in" }, D - .35);
+      .to(card, { duration: .35, y: p.y < .3 ? -60 : 80, opacity: 0, ease: "power2.in" }, D - .35);
     return tl;
   },
   // calligraphy title (Ruqaa, gold) with ornamental divider and optional subtitle, revealed right-to-left

@@ -78,3 +78,6 @@ GSAP templates in `assets/motion/templates.html`, fonts Amiri (verses, with tash
 Recipe: transcribe → cover when he quotes / paraphrases Quran, cards for hadith, titles for the theme. Only authentic verses/hadith (Bukhari/Muslim).
 Fast composite: render overlays with motion_render.js, then ffmpeg overlay chain on the 1080x1920 scaled source, `-c:a copy` (no added sound).
 Example: reels/islam (Reel_Islamic.mp4).
+- Roberto's notes (v2): cards go ABOVE the head, compact (isl_card y≈0.045, ksize 50, size 58–72, med 86) — never over the face.
+  Cut his pauses (word timings, gaps > 0.12 s removed, pad -0.07/+0.16) but keep the Quran recitation uncut.
+  A Quran clip at the end gets a full-screen isl_cover with a generated background picture (`bgimg`, Ken Burns) and the verse revealed word by word with the recitation.
