@@ -66,3 +66,15 @@ Delivery quality: final encode crf 18, maxrate 10M, 1080x1920 (source upscaled w
 
 ## Sound level (user rule Nov 29)
 Effects were too loud at 0.55–0.6. Use sfx_volume 0.3 and keep manual sfx_events ≤ 0.25; the voice always dominates.
+
+## Islamic pack (Quran / Hadith / prophets-stories look) — no SFX
+GSAP templates in `assets/motion/templates.html`, fonts Amiri (verses, with tashkeel), Aref Ruqaa (gold calligraphy titles/kickers), Reem Kufi.
+- `isl_cover` — FULL-SCREEN cover over the face while the verse is said: night/emerald/royal sky, stars, crescent, swinging lanterns,
+  mosque silhouette, rotating 8-point star pattern, light rays, rising gold dust; verse word-by-word (`words` = reveal times) inside ﴿ ﴾,
+  surah cartouche. params: kicker, text, ref, words, bg (emerald|night|royal), size, seed.
+- `isl_card` — ayah/hadith card on the shirt area (y≈0.64): emerald glass, double gold border, rotating medallion. kicker "قال رسول الله ﷺ" / "قال الله تعالى".
+- `isl_title` — big gold Ruqaa title over the head (y≈0.03) + divider + sub.
+- `isl_frame` — 4 s loop gold ornamental border + vignette for the whole talking part.
+Recipe: transcribe → cover when he quotes / paraphrases Quran, cards for hadith, titles for the theme. Only authentic verses/hadith (Bukhari/Muslim).
+Fast composite: render overlays with motion_render.js, then ffmpeg overlay chain on the 1080x1920 scaled source, `-c:a copy` (no added sound).
+Example: reels/islam (Reel_Islamic.mp4).

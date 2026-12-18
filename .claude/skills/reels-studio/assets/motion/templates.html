@@ -6,6 +6,12 @@
   @font-face { font-family: "Mont"; src: url("../fonts/Montserrat-Black.ttf"); }
   @font-face { font-family: "Anton"; src: url("../fonts/Anton-Regular.ttf"); }
   @font-face { font-family: "Inter"; src: url("../fonts/Inter-Bold.ttf"); }
+  @font-face { font-family: "Amiri"; src: url("../fonts/Amiri-Bold.ttf"); }
+  @font-face { font-family: "AmiriR"; src: url("../fonts/Amiri-Regular.ttf"); }
+  @font-face { font-family: "Ruqaa"; src: url("../fonts/ArefRuqaa-Bold.ttf"); }
+  @font-face { font-family: "Kufi"; src: url("../fonts/ReemKufi[wght].ttf"); font-weight: 400 700; }
+  .isl-gold { background: linear-gradient(180deg, #FFF6D6 0%, #F3CF73 35%, #B8862B 60%, #F9E3A1 100%);
+          -webkit-background-clip: text; background-clip: text; color: transparent; }
   html, body { margin: 0; padding: 0; background: transparent; width: 1080px; height: 1920px; overflow: hidden; }
   #stage { position: absolute; inset: 0; }
   .ar { font-family: "Taj", "Inter", sans-serif; direction: rtl; }
@@ -463,6 +469,147 @@ const T = {
     tl.to(box, { duration: .3, opacity: 0, y: -40 }, D - .3);
     return tl;
   },
+
+  /* ================= ISLAMIC PACK (Quran / Hadith / Prophets-stories look) ================= */
+  // full-screen cover: night sky, stars, crescent, lanterns, mosque, geometric pattern, verse revealed word by word
+  // p: {kicker, text, ref, words:[t...] (reveal time per word, s from start), bg:"emerald"|"night"|"sand"}
+  isl_cover(p, D) {
+    const R = _rng(p.seed || 7), st = S();
+    const pal = { emerald: ["#0d3b36", "#03110f"], night: ["#13234a", "#030714"], royal: ["#2a1446", "#07030f"] }[p.bg || "emerald"];
+    const root = el("div", "abs", null, { inset: 0, overflow: "hidden", background: `radial-gradient(120% 75% at 50% 38%, ${pal[0]} 0%, ${pal[1]} 72%)` });
+    const add = (parent, tag, css, html) => { const e = document.createElement(tag); Object.assign(e.style, css); if (html) e.innerHTML = html; parent.appendChild(e); return e; };
+    // geometric 8-point star pattern
+    const pat = add(root, "div", { position: "absolute", inset: "-25%", opacity: .13 }, _islPattern("#E9C46A"));
+    // light rays from above
+    const rays = add(root, "div", { position: "absolute", left: "50%", top: "-30%", width: "2200px", height: "2200px", marginLeft: "-1100px",
+      background: "repeating-conic-gradient(from 0deg, rgba(255,220,140,.10) 0deg 6deg, transparent 6deg 18deg)", borderRadius: "50%",
+      WebkitMaskImage: "radial-gradient(circle, #000 0%, transparent 62%)", maskImage: "radial-gradient(circle, #000 0%, transparent 62%)" });
+    // stars
+    const stars = []; for (let i = 0; i < 90; i++) { const z = 2 + R() * 4;
+      stars.push(add(root, "div", { position: "absolute", left: R() * 1080 + "px", top: R() * 1150 + "px", width: z + "px", height: z + "px",
+        borderRadius: "50%", background: "#FFF5D8", boxShadow: `0 0 ${z * 3}px #FFE7A3`, opacity: .3 + R() * .7 })); }
+    // crescent moon
+    const moon = add(root, "div", { position: "absolute", left: "455px", top: "120px", width: "130px", height: "130px", borderRadius: "50%",
+      boxShadow: "34px 18px 0 0 #F7D98B", filter: "drop-shadow(0 0 28px rgba(255,214,120,.75))", transform: "rotate(-18deg)" });
+    // lanterns
+    const lan = [[150, 0, 330, 1], [930, 0, 250, .8]].map(([x, y, len, sc]) => {
+      const g = add(root, "div", { position: "absolute", left: x + "px", top: "-10px", width: "2px", height: len + "px", transformOrigin: "50% 0%" });
+      add(g, "div", { position: "absolute", left: "0", top: "0", width: "2px", height: len + "px", background: "linear-gradient(#000, #C9A24A)" });
+      add(g, "div", { position: "absolute", left: (-60 * sc) + "px", top: len + "px", width: (122 * sc) + "px" }, _islLantern());
+      return g; });
+    // mosque silhouette + warm horizon glow
+    add(root, "div", { position: "absolute", left: 0, right: 0, bottom: 0, height: "700px",
+      background: "radial-gradient(70% 60% at 50% 100%, rgba(255,190,90,.35), transparent 70%)" });
+    const mosque = add(root, "div", { position: "absolute", left: 0, right: 0, bottom: "-4px", height: "520px" }, _islMosque());
+    // rising gold dust
+    const dust = []; for (let i = 0; i < 40; i++) { const z = 3 + R() * 5;
+      dust.push(add(root, "div", { position: "absolute", left: R() * 1080 + "px", top: 900 + R() * 1000 + "px", width: z + "px", height: z + "px",
+        borderRadius: "50%", background: "#FFD98A", boxShadow: "0 0 10px #FFC85A", opacity: 0 })); }
+    // text block
+    const box = add(root, "div", { position: "absolute", left: "70px", right: "70px", top: (p.y ?? 0.27) * 1920 + "px", textAlign: "center", direction: "rtl" });
+    const kick = add(box, "div", { fontFamily: "Ruqaa", fontSize: "78px", lineHeight: "1.3" }, ""); kick.className = "isl-gold"; kick.textContent = p.kicker || "قال الله تعالى";
+    kick.style.filter = "drop-shadow(0 4px 10px rgba(0,0,0,.6))";
+    const div = add(box, "div", { margin: "18px auto 34px", width: "560px", height: "34px" }, _islDivider());
+    const verse = add(box, "div", { fontFamily: "Amiri", fontSize: (p.size || 118) + "px", lineHeight: "1.75", color: "#FFFDF4",
+      textShadow: "0 0 26px rgba(255,210,120,.55), 0 6px 18px rgba(0,0,0,.8)" });
+    const ws = (p.text || "").split(/\s+/).filter(Boolean);
+    const br = (c) => { const b = document.createElement("span"); b.textContent = c; Object.assign(b.style, { color: "#E9C46A", fontFamily: "Amiri", padding: "0 10px" }); return b; };
+    const ob = br("﴿"); verse.appendChild(ob);
+    const spans = ws.map((w, i) => { const s = document.createElement("span"); s.textContent = w + (i < ws.length - 1 ? " " : "");
+      s.style.display = "inline-block"; s.style.whiteSpace = "pre"; verse.appendChild(s); return s; });
+    const cb = br("﴾"); (spans[spans.length - 1] || verse).appendChild(cb);   // keep the closing bracket glued to the last word
+    const ref = add(box, "div", { display: "inline-block", marginTop: "40px", padding: "8px 44px 16px", border: "3px solid #C9A24A",
+      borderRadius: "60px", boxShadow: "inset 0 0 0 6px rgba(0,0,0,.25), inset 0 0 0 9px rgba(201,162,74,.55)", fontFamily: "Amiri",
+      fontSize: "50px", color: "#F3D98F", background: "rgba(0,0,0,.28)" }); ref.textContent = p.ref || "";
+    if (!p.ref) ref.style.display = "none";
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo(root, { opacity: 0 }, { duration: .35, opacity: 1, ease: "power2.out" }, 0)
+      .fromTo(root, { scale: 1.06 }, { duration: D, scale: 1, ease: "none" }, 0)
+      .fromTo(pat, { rotation: 0, scale: 1 }, { duration: D, rotation: 8, scale: 1.08, ease: "none" }, 0)
+      .fromTo(rays, { rotation: 0 }, { duration: D, rotation: 14, ease: "none" }, 0)
+      .from(mosque, { duration: .8, y: 160, ease: "power3.out" }, 0)
+      .from(moon, { duration: 1, y: -60, opacity: 0, ease: "power2.out" }, .1)
+      .from(kick, { duration: .5, y: 30, opacity: 0, ease: "power3.out" }, .15)
+      .from(div, { duration: .6, scaleX: 0, ease: "power3.out" }, .25)
+      .from([ob, cb], { duration: .4, opacity: 0, scale: .5, ease: "back.out(2)" }, .3);
+    lan.forEach((g, i) => tl.fromTo(g, { rotation: i ? 4 : -5 }, { duration: 1.6, rotation: i ? -4 : 5, ease: "sine.inOut", yoyo: true, repeat: Math.ceil(D / 1.6) }, 0));
+    stars.forEach((s, i) => tl.to(s, { duration: .6 + R() * .9, opacity: .15, ease: "sine.inOut", yoyo: true, repeat: Math.ceil(D / .6) }, R() * .8));
+    dust.forEach((d) => { const t0 = R() * D * .6; tl.fromTo(d, { y: 0, opacity: 0 }, { duration: D - t0, y: -700 - R() * 500, x: (R() - .5) * 120, opacity: .9, ease: "none" }, t0); });
+    const wt = p.words || ws.map((_, i) => .45 + i * Math.min(.32, (D * .55) / Math.max(1, ws.length)));
+    spans.forEach((s, i) => tl.fromTo(s, { opacity: 0, y: 26, filter: "blur(12px)" }, { duration: .45, opacity: 1, y: 0, filter: "blur(0px)", ease: "power3.out" }, wt[i] ?? .5));
+    tl.from(ref, { duration: .5, y: 30, opacity: 0, ease: "back.out(2)" }, Math.min(D - .8, (wt[wt.length - 1] ?? .5) + .35));
+    tl.to(root, { duration: .4, opacity: 0, ease: "power2.in" }, D - .4);
+    return tl;
+  },
+  // ornamental card (ayah / hadith) over the shirt area: emerald glass, double gold border, medallion
+  // p: {kicker:"قال رسول الله ﷺ", text, ref, y}
+  isl_card(p, D) {
+    const y = (p.y ?? 0.58) * 1920;
+    const card = el("div", "abs", null, { left: "60px", right: "60px", top: y + "px", padding: "70px 50px 46px", textAlign: "center", direction: "rtl",
+      background: "linear-gradient(160deg, rgba(10,58,52,.93), rgba(4,22,20,.95))", border: "4px solid #C9A24A", borderRadius: "28px",
+      boxShadow: "inset 0 0 0 10px rgba(4,22,20,.9), inset 0 0 0 13px rgba(201,162,74,.7), 0 30px 70px rgba(0,0,0,.6)" });
+    const pat = document.createElement("div"); Object.assign(pat.style, { position: "absolute", inset: "14px", opacity: .10, overflow: "hidden", borderRadius: "18px" });
+    pat.innerHTML = _islPattern("#E9C46A"); card.appendChild(pat);
+    const med = document.createElement("div"); Object.assign(med.style, { position: "absolute", left: "50%", top: "-62px", width: "124px", height: "124px", marginLeft: "-62px" });
+    med.innerHTML = _islMedallion(); card.appendChild(med);
+    const k = document.createElement("div"); k.className = "isl-gold"; k.textContent = p.kicker || "قال رسول الله ﷺ";
+    Object.assign(k.style, { fontFamily: "Ruqaa", fontSize: "66px", lineHeight: "1.3", position: "relative" }); card.appendChild(k);
+    const t = document.createElement("div"); Object.assign(t.style, { fontFamily: "Amiri", fontSize: (p.size || 74) + "px", lineHeight: "1.75", color: "#FFFDF4",
+      position: "relative", textShadow: "0 0 18px rgba(255,210,120,.35), 0 4px 10px rgba(0,0,0,.7)", marginTop: "10px" });
+    t.textContent = p.text || ""; card.appendChild(t);
+    const r = document.createElement("div"); Object.assign(r.style, { fontFamily: "Amiri", fontSize: "44px", color: "#E9C46A", marginTop: "18px", position: "relative" });
+    r.textContent = p.ref || ""; card.appendChild(r);
+    const sweep = document.createElement("div"); Object.assign(sweep.style, { position: "absolute", top: 0, bottom: 0, width: "180px", left: "-220px",
+      background: "linear-gradient(100deg, transparent, rgba(255,230,160,.35), transparent)" }); card.style.overflow = "visible";
+    const clip = document.createElement("div"); Object.assign(clip.style, { position: "absolute", inset: 0, overflow: "hidden", borderRadius: "24px" }); clip.appendChild(sweep); card.appendChild(clip);
+    const tl = gsap.timeline({ paused: true });
+    tl.from(card, { duration: .55, y: 120, opacity: 0, scale: .9, ease: "back.out(1.6)" })
+      .from(med, { duration: .6, rotation: -180, scale: 0, ease: "back.out(2)" }, .2)
+      .from(k, { duration: .45, y: 20, opacity: 0, ease: "power3.out" }, .3)
+      .from(t, { duration: .7, opacity: 0, y: 20, filter: "blur(10px)", ease: "power3.out" }, .45)
+      .from(r, { duration: .4, opacity: 0, ease: "power2.out" }, .9)
+      .to(sweep, { duration: 1.1, left: "110%", ease: "power2.inOut" }, 1.0)
+      .to(med, { duration: D, rotation: 40, ease: "none" }, .8)
+      .to(card, { duration: .35, y: 80, opacity: 0, ease: "power2.in" }, D - .35);
+    return tl;
+  },
+  // calligraphy title (Ruqaa, gold) with ornamental divider and optional subtitle, revealed right-to-left
+  isl_title(p, D) {
+    const y = (p.y ?? 0.03) * 1920;
+    const w = el("div", "abs", null, { left: 0, right: 0, top: y + "px", textAlign: "center", direction: "rtl" });
+    const g = document.createElement("div"); g.className = "isl-gold"; g.textContent = p.text;
+    Object.assign(g.style, { fontFamily: p.font || "Ruqaa", fontSize: (p.size || 150) + "px", lineHeight: "1.35", display: "inline-block", padding: "0 40px",
+      filter: "drop-shadow(0 0 22px rgba(255,200,90,.55)) drop-shadow(0 6px 6px rgba(0,0,0,.9))" }); w.appendChild(g);
+    const dv = document.createElement("div"); Object.assign(dv.style, { width: "620px", height: "34px", margin: "0 auto" }); dv.innerHTML = _islDivider(); w.appendChild(dv);
+    let sub = null; if (p.sub) { sub = document.createElement("div"); sub.textContent = p.sub;
+      Object.assign(sub.style, { fontFamily: "Amiri", fontSize: "58px", color: "#FFF8E6", marginTop: "6px", textShadow: "0 3px 10px #000, 0 0 16px rgba(0,0,0,.8)" }); w.appendChild(sub); }
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo(g, { clipPath: "inset(0 0 0 100%)" }, { duration: .9, clipPath: "inset(0 0 0 0%)", ease: "power3.inOut" })
+      .from(g, { duration: .9, scale: 1.15, ease: "power3.out" }, 0)
+      .from(dv, { duration: .6, scaleX: 0, ease: "power3.out" }, .4);
+    if (sub) tl.from(sub, { duration: .5, y: 20, opacity: 0, ease: "power3.out" }, .7);
+    tl.to(w, { duration: .4, opacity: 0, y: -30, ease: "power2.in" }, D - .4);
+    return tl;
+  },
+  // persistent ornamental gold frame + vignette + slow gold dust (loops seamlessly over D)
+  isl_frame(p, D) {
+    const R = _rng(3);
+    const v = el("div", "abs", null, { inset: 0, background: "radial-gradient(120% 85% at 50% 45%, transparent 55%, rgba(0,0,0,.55) 100%)" });
+    const f = el("div", "abs", null, { inset: "26px", border: "3px solid rgba(214,174,90,.85)", borderRadius: "10px",
+      boxShadow: "inset 0 0 0 8px rgba(0,0,0,0), inset 0 0 0 9px rgba(214,174,90,.45)" });
+    [[0, 0, 0], [1, 0, 90], [1, 1, 180], [0, 1, 270]].forEach(([rx, ry, rot]) => {
+      const c = el("div", "abs", _islCorner(), { width: "170px", height: "170px", left: rx ? "auto" : "8px", right: rx ? "8px" : "auto",
+        top: ry ? "auto" : "8px", bottom: ry ? "8px" : "auto", transform: `rotate(${rot}deg)` }); });
+    const dust = []; for (let i = 0; i < 18; i++) { const z = 3 + R() * 4;
+      dust.push(el("div", "abs", null, { left: R() * 1080 + "px", top: R() * 1920 + "px", width: z + "px", height: z + "px", borderRadius: "50%",
+        background: "#FFD98A", boxShadow: "0 0 10px #FFC85A", opacity: .0 })); }
+    const tl = gsap.timeline({ paused: true });
+    dust.forEach((d, i) => { const ph = R() * D;
+      tl.fromTo(d, { y: 0, opacity: 0 }, { duration: D / 2, y: -120, opacity: .8, ease: "sine.inOut", yoyo: true, repeat: 1 }, 0);
+    });
+    tl.to({}, { duration: D }, 0);
+    return tl;
+  },
   // full-frame light streak transition (place it so its peak covers a picture change)
   light_wipe(p, D) {
     const g = el("div", "abs", null, { inset: "-20% -60%", background: `linear-gradient(105deg, transparent 35%, ${p.color || "rgba(255,214,120,.0)"} 40%, rgba(255,230,170,.85) 50%, rgba(255,255,255,.95) 52%, rgba(255,214,120,.6) 56%, transparent 64%)` });
@@ -471,6 +618,50 @@ const T = {
     return tl;
   },
 };
+
+
+function _rng(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function _islPattern(c) {
+  return `<svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="ip${Math.random().toString(36).slice(2,7)}" width="120" height="120" patternUnits="userSpaceOnUse">
+  <g fill="none" stroke="${c}" stroke-width="2.2"><rect x="30" y="30" width="60" height="60"/><rect x="30" y="30" width="60" height="60" transform="rotate(45 60 60)"/>
+  <circle cx="60" cy="60" r="14"/><path d="M0 0 L30 30 M120 0 L90 30 M0 120 L30 90 M120 120 L90 90 M60 0 V18 M60 102 V120 M0 60 H18 M102 60 H120"/></g></pattern></defs>
+  <rect width="100%" height="100%" fill="url(#__ID__)"/></svg>`.replace(/id="(ip\w+)"([\s\S]*)__ID__/, (m, id, rest) => `id="${id}"${rest}${id}`);
+}
+function _islDivider() {
+  return `<svg viewBox="0 0 560 34" width="100%" height="100%"><defs><linearGradient id="dg" x1="0" x2="1"><stop offset="0" stop-color="#C9A24A" stop-opacity="0"/><stop offset=".5" stop-color="#F6D98A"/><stop offset="1" stop-color="#C9A24A" stop-opacity="0"/></linearGradient></defs>
+  <rect x="0" y="16" width="560" height="2.5" fill="url(#dg)"/><g transform="translate(280 17)" fill="#F3CF73"><path d="M0 -15 L7 0 L0 15 L-7 0Z"/><path d="M-34 -7 L-27 0 L-34 7 L-41 0Z" opacity=".8"/><path d="M34 -7 L41 0 L34 7 L27 0Z" opacity=".8"/></g></svg>`;
+}
+function _islMedallion() {
+  return `<svg viewBox="-62 -62 124 124" width="100%" height="100%"><defs><radialGradient id="mg"><stop offset="0" stop-color="#FFF3C4"/><stop offset=".6" stop-color="#E2B552"/><stop offset="1" stop-color="#9C7224"/></radialGradient></defs>
+  <g><rect x="-42" y="-42" width="84" height="84" fill="url(#mg)"/><rect x="-42" y="-42" width="84" height="84" fill="url(#mg)" transform="rotate(45)"/>
+  <circle r="34" fill="#0b3b35" stroke="#F6D98A" stroke-width="3"/><circle r="24" fill="none" stroke="#E9C46A" stroke-width="2"/>
+  <path d="M8 -16 A18 18 0 1 0 8 16 A14 14 0 1 1 8 -16Z" fill="#F6D98A"/></g></svg>`;
+}
+function _islLantern() {
+  return `<svg viewBox="0 0 120 230" width="100%"><defs><radialGradient id="lg" cx=".5" cy=".55" r=".6"><stop offset="0" stop-color="#FFF4C2"/><stop offset=".45" stop-color="#FFB940"/><stop offset="1" stop-color="#B85F12" stop-opacity=".2"/></radialGradient>
+  <filter id="lb"><feGaussianBlur stdDeviation="10"/></filter></defs>
+  <ellipse cx="60" cy="122" rx="62" ry="70" fill="#FFB940" opacity=".45" filter="url(#lb)"/>
+  <path d="M60 0 L60 14 M44 14 H76 L84 34 H36Z" fill="#C9A24A" stroke="#C9A24A" stroke-width="3"/>
+  <path d="M36 34 H84 L104 92 L84 182 H36 L16 92Z" fill="url(#lg)" stroke="#D9B25A" stroke-width="4"/>
+  <path d="M60 34 V182 M36 34 L28 92 L36 182 M84 34 L92 92 L84 182 M16 92 H104" stroke="#8C6420" stroke-width="3" fill="none" opacity=".8"/>
+  <path d="M36 182 H84 L74 200 H46Z M60 200 V226" fill="#C9A24A" stroke="#C9A24A" stroke-width="3"/></svg>`;
+}
+function _islMosque() {
+  return `<svg viewBox="0 0 1080 520" width="100%" height="100%" preserveAspectRatio="xMidYMax slice"><g fill="#020b0a">
+  <path d="M0 520 V430 H1080 V520Z"/>
+  <path d="M330 430 V300 Q330 170 540 120 Q750 170 750 300 V430Z"/><rect x="532" y="70" width="16" height="60"/><path d="M540 40 A14 14 0 1 0 552 64 A11 11 0 1 1 540 40Z"/>
+  <path d="M200 430 V340 Q200 280 260 262 Q320 280 320 340 V430Z"/><path d="M760 430 V340 Q760 280 820 262 Q880 280 880 340 V430Z"/>
+  <rect x="120" y="170" width="44" height="260"/><path d="M110 176 H174 L142 96Z"/><rect x="112" y="240" width="60" height="10"/>
+  <rect x="916" y="170" width="44" height="260"/><path d="M906 176 H970 L938 96Z"/><rect x="908" y="240" width="60" height="10"/>
+  <rect x="0" y="380" width="1080" height="60"/></g>
+  <g fill="#FFC864" opacity=".55"><path d="M520 430 V370 Q540 345 560 370 V430Z"/><rect x="420" y="330" width="22" height="40" rx="11"/><rect x="638" y="330" width="22" height="40" rx="11"/></g>
+  <path d="M330 300 Q330 170 540 120 Q750 170 750 300" fill="none" stroke="#E9C46A" stroke-opacity=".35" stroke-width="3"/></svg>`;
+}
+function _islCorner() {
+  return `<svg viewBox="0 0 170 170" width="100%" height="100%"><g fill="none" stroke="#E2BD6A" stroke-width="3" opacity=".95">
+  <path d="M6 90 V20 Q6 6 20 6 H90"/><path d="M18 70 Q18 18 70 18"/><path d="M30 30 m-14 0 a14 14 0 1 0 28 0 a14 14 0 1 0 -28 0"/>
+  <path d="M30 6 V54 M6 30 H54" stroke-opacity=".6"/><path d="M58 58 L44 30 L58 44 L30 44Z" fill="#E2BD6A" stroke="none" opacity=".8"/></g></svg>`;
+}
 
 window.build = (name, params, duration) => { S().innerHTML = ""; window.tl = T[name](params || {}, duration); return true; };
 window.seek = (t) => { window.tl.time(t, false); return true; };
